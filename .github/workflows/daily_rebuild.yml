@@ -7,47 +7,28 @@ on:
 
 permissions:
   contents: write
-  actions: read
-  
+
 jobs:
   update-apod:
     runs-on: ubuntu-latest
-    environment: production
-    env:
-      NASA_API_KEY: ${{ secrets.NASA_API_KEY }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v5
 
       - name: Set up Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v5
         with:
-          node-version: '18'
-
-      - name: Install dependencies
-        run: npm install
+          node-version: '24'
 
       - name: Fetch APOD data
-        run: |
-          echo "NASA_API_KEY length: ${#NASA_API_KEY}"
-          if [ -z "$NASA_API_KEY" ]; then
-            echo "NASA_API_KEY is not set"
-            exit 1
-          else
-            echo "NASA_API_KEY is set."
-            # Optionally, print the length of the API key without revealing it
-          fi
-          mkdir -p src/data
-          curl "https://api.nasa.gov/planetary/apod?api_key=${NASA_API_KEY}" -o src/data/apod.json
+        run: node scripts/update-apod.mjs
 
       - name: Commit and push changes
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add src/data/apod.json
-          if git diff-index --quiet HEAD; then
+          if git diff --cached --quiet; then
             echo "No changes to commit."
           else
             git commit -m "Update APOD data"
